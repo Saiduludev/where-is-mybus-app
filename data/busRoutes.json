@@ -1,0 +1,40 @@
+{
+  "routes": [
+    {
+      "id": "hyd-bmr-001",
+      "name": "Hyderabad to Bommarillu",
+      "stops": [
+        { "name": "Secunderabad", "lat": 17.4399, "lng": 78.4983 },
+        { "name": "MGBS", "lat": 17.3850, "lng": 78.4867 },
+        { "name": "L.B. Nagar", "lat": 17.3311, "lng": 78.5681 },
+        { "name": "Malkajgiri", "lat": 17.4477, "lng": 78.5286 },
+        { "name": "Bommarillu", "lat": 17.5012, "lng": 78.5945 }
+      ],
+      "busId": "TS-01-UV-1234",
+      "currentStopIndex": 2
+    },
+    {
+      "id": "hyd-wgl-002",
+      "name": "Hyderabad to Warangal",
+      "stops": [
+        { "name": "Hyderabad", "lat": 17.3850, "lng": 78.4867 },
+        { "name": "Khammam", "lat": 17.2476, "lng": 80.1495 },
+        { "name": "Suryapet", "lat": 17.1420, "lng": 79.6191 },
+        { "name": "Warangal", "lat": 17.9784, "lng": 79.5941 }
+      ],
+      "busId": "TS-02-AB-5678",
+      "currentStopIndex": 1
+    },
+    {
+      "id": "hyd-khm-003",
+      "name": "Hyderabad to Karimnagar",
+      "stops": [
+        { "name": "Hyderabad", "lat": 17.3850, "lng": 78.4867 },
+        { "name": "Siddipet", "lat": 18.1029, "lng": 78.8489 },
+        { "name": "Karimnagar", "lat": 18.4386, "lng": 79.1284 }
+      ],
+      "busId": "TS-03-CD-9012",
+      "currentStopIndex": 0
+    }
+  ]
+}

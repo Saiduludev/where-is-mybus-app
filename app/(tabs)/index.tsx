@@ -1,98 +1,205 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
-
-import { HelloWave } from '@/components/hello-wave';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Link } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { FlatList, View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import MapView, { Marker, Polyline } from 'react-native-maps';
+import { useEffect, useState } from 'react';
+import busRoutes from '@/data/busRoutes';
 
 export default function HomeScreen() {
-  return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#A1CEDC', dark: '#1D3D47' }}
-      headerImage={
-        <Image
-          source={require('@/assets/images/partial-react-logo.png')}
-          style={styles.reactLogo}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText type="title">Welcome!</ThemedText>
-        <HelloWave />
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 1: Try it</ThemedText>
-        <ThemedText>
-          Edit <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> to see changes.
-          Press{' '}
-          <ThemedText type="defaultSemiBold">
-            {Platform.select({
-              ios: 'cmd + d',
-              android: 'cmd + m',
-              web: 'F12',
-            })}
-          </ThemedText>{' '}
-          to open developer tools.
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <Link href="/modal">
-          <Link.Trigger>
-            <ThemedText type="subtitle">Step 2: Explore</ThemedText>
-          </Link.Trigger>
-          <Link.Preview />
-          <Link.Menu>
-            <Link.MenuAction title="Action" icon="cube" onPress={() => alert('Action pressed')} />
-            <Link.MenuAction
-              title="Share"
-              icon="square.and.arrow.up"
-              onPress={() => alert('Share pressed')}
-            />
-            <Link.Menu title="More" icon="ellipsis">
-              <Link.MenuAction
-                title="Delete"
-                icon="trash"
-                destructive
-                onPress={() => alert('Delete pressed')}
-              />
-            </Link.Menu>
-          </Link.Menu>
-        </Link>
+  const [selectedRoute, setSelectedRoute] = useState(busRoutes.routes[0]);
+  const [region, setRegion] = useState({
+    latitude: 17.3850,
+    longitude: 78.4867,
+    latitudeDelta: 0.1,
+    longitudeDelta: 0.1,
+  });
 
-        <ThemedText>
-          {`Tap the Explore tab to learn more about what's included in this starter app.`}
-        </ThemedText>
-      </ThemedView>
-      <ThemedView style={styles.stepContainer}>
-        <ThemedText type="subtitle">Step 3: Get a fresh start</ThemedText>
-        <ThemedText>
-          {`When you're ready, run `}
-          <ThemedText type="defaultSemiBold">npm run reset-project</ThemedText> to get a fresh{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> directory. This will move the current{' '}
-          <ThemedText type="defaultSemiBold">app</ThemedText> to{' '}
-          <ThemedText type="defaultSemiBold">app-example</ThemedText>.
-        </ThemedText>
-      </ThemedView>
-    </ParallaxScrollView>
+  useEffect(() => {
+    // Simulate bus movement
+    const interval = setInterval(() => {
+      updateBusPosition();
+    }, 3000); // Update every 3 seconds
+
+    return () => clearInterval(interval);
+  }, []);
+
+  const updateBusPosition = () => {
+    if (selectedRoute.currentStopIndex < selectedRoute.stops.length - 1) {
+      setSelectedRoute(prev => ({
+        ...prev,
+        currentStopIndex: prev.currentStopIndex + 1
+      }));
+    } else {
+      // Reset to first stop when reaching the end
+      setSelectedRoute(prev => ({
+        ...prev,
+        currentStopIndex: 0
+      }));
+    }
+
+    // Update region to follow the bus
+    const currentStop = selectedRoute.stops[selectedRoute.currentStopIndex];
+    setRegion({
+      latitude: currentStop.lat,
+      longitude: currentStop.lng,
+      latitudeDelta: 0.05,
+      longitudeDelta: 0.05,
+    });
+  };
+
+  const renderItem = ({ item }) => (
+    <TouchableOpacity
+      style={[
+        styles.routeItem,
+        selectedRoute.id === item.id && styles.selectedRoute
+      ]}
+      onPress={() => {
+        setSelectedRoute(item);
+        // Reset region when selecting a new route
+        setRegion({
+          latitude: item.stops[0].lat,
+          longitude: item.stops[0].lng,
+          latitudeDelta: 0.1,
+          longitudeDelta: 0.1,
+        });
+      }}
+    >
+      <MaterialCommunityIcons name="bus" size={24} color="#fff" />
+      <View style={styles.routeInfo}>
+        <Text style={styles.routeName}>{item.name}</Text>
+        <Text style={styles.routeDetails}>
+          Bus: {item.busId} | Stop: {item.stops[item.currentStopIndex].name}
+        </Text>
+      </View>
+    </TouchableOpacity>
+  );
+
+  return (
+    <View style={styles.container}>
+      <StatusBar style="auto" />
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Where is MyBus - Telangana</Text>
+      </View>
+
+      <View style={styles.mapContainer}>
+        <MapView
+          style={StyleSheet.absoluteFill}
+          initialRegion={region}
+          showsUserLocation={true}
+          followsUserLocation={true}
+        >
+          {/* Draw route polyline */}
+          <Polyline
+            coordinates={selectedRoute.stops.map(stop => ({
+              latitude: stop.lat,
+              longitude: stop.lng,
+            }))}
+            strokeWidth={3}
+            strokeColor="rgba(0,122,255,0.8)"
+          />
+
+          {/* Current bus position */}
+          <Marker
+            coordinate={{
+              latitude: selectedRoute.stops[selectedRoute.currentStopIndex].lat,
+              longitude: selectedRoute.stops[selectedRoute.currentStopIndex].lng,
+            }}
+            title="Current Bus Location"
+            description={`Bus ${selectedRoute.busId}`}
+            image={require('@expo/vector-icons/FontAwesome/bus.png')}
+            pinColor="#f00"
+          />
+
+          {/* Stop markers */}
+          {selectedRoute.stops.map((stop, index) => (
+            <Marker
+              key={index}
+              coordinate={{ latitude: stop.lat, longitude: stop.lng }}
+              title={stop.name}
+              description={`Stop ${index + 1} of ${selectedRoute.stops.length}`}
+              image={require('@expo/vector-icons/FontAwesome/map-marker')}
+              pinColor={index === selectedRoute.currentStopIndex ? '#f00' : '#007AFF'}
+            />
+          ))}
+        </MapView>
+      </View>
+
+      <View style={styles.routesPanel}>
+        <Text style={styles.panelTitle}>Active Routes</Text>
+        <FlatList
+          data={busRoutes.routes}
+          renderItem={renderItem}
+          keyExtractor={item => item.id}
+          contentContainerStyle={styles.listContent}
+        />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  titleContainer: {
+  container: {
+    flex: 1,
+    backgroundColor: '#fff',
+  },
+  header: {
+    backgroundColor: '#007AFF',
+    paddingVertical: 16,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+  },
+  headerTitle: {
+    color: '#fff',
+    fontSize: 20,
+    fontWeight: 'bold',
+  },
+  mapContainer: {
+    flex: 3,
+  },
+  routesPanel: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+    padding: 12,
+  },
+  panelTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 8,
+    color: '#333',
+  },
+  listContent: {
+    paddingBottom: 20,
+  },
+  routeItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    padding: 12,
+    marginVertical: 4,
+    backgroundColor: '#fff',
+    borderRadius: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    elevation: 2,
   },
-  stepContainer: {
-    gap: 8,
-    marginBottom: 8,
+  selectedRoute: {
+    backgroundColor: '#e3f2fd',
+    borderLeftWidth: 4,
+    borderLeftColor: '#007AFF',
   },
-  reactLogo: {
-    height: 178,
-    width: 290,
-    bottom: 0,
-    left: 0,
-    position: 'absolute',
+  routeInfo: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  routeName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#333',
+  },
+  routeDetails: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 2,
   },
 });
